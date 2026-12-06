@@ -1,0 +1,590 @@
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local green = Color3.fromRGB(0,255,90)
+local black = Color3.fromRGB(12,12,12)
+local dark = Color3.fromRGB(25,35,28)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "H4CKERGU1"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function tween(obj,time,props)
+    local t = TweenService:Create(
+        obj,
+        TweenInfo.new(time,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),
+        props
+    )
+    t:Play()
+    return t
+end
+
+local function corner(obj,r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,r)
+    c.Parent = obj
+end
+
+local function stroke(obj)
+    local s = Instance.new("UIStroke")
+    s.Color = green
+    s.Thickness = 1.5
+    s.Parent = obj
+end
+
+local function getCharacter()
+    return player.Character
+end
+
+local function getHumanoid()
+    local c = getCharacter()
+    return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot()
+    local c = getCharacter()
+    return c and c:FindFirstChild("HumanoidRootPart")
+end
+
+-- MAIN WINDOW
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(280,420)
+frame.Position = UDim2.new(.5,-140,.5,-210)
+frame.BackgroundColor3 = black
+frame.BorderSizePixel = 0
+frame.Parent = gui
+corner(frame,13)
+stroke(frame)
+
+local scale = Instance.new("UIScale")
+scale.Scale = 1
+scale.Parent = frame
+
+-- HEADER
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1,0,0,48)
+header.BackgroundTransparency = 1
+header.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,-60,1,0)
+title.Position = UDim2.fromOffset(12,0)
+title.BackgroundTransparency = 1
+title.Text = "H4CKER GU1"
+title.TextColor3 = green
+title.TextSize = 20
+title.Font = Enum.Font.GothamBlack
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+-- DRAGGING: HOLD HEADER AND MOVE
+
+local dragging = false
+local dragInput
+local dragStart
+local startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- MINIMIZE LOGO
+
+local mini = Instance.new("TextButton")
+mini.Size = UDim2.fromOffset(48,48)
+mini.Position = UDim2.new(0,20,.5,-24)
+mini.BackgroundColor3 = green
+mini.Text = "H"
+mini.TextColor3 = black
+mini.TextSize = 25
+mini.Font = Enum.Font.GothamBlack
+mini.Visible = false
+mini.Parent = gui
+corner(mini,14)
+
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Size = UDim2.fromOffset(32,30)
+minimizeButton.Position = UDim2.new(1,-42,0,8)
+minimizeButton.BackgroundColor3 = dark
+minimizeButton.Text = "−"
+minimizeButton.TextColor3 = green
+minimizeButton.TextSize = 22
+minimizeButton.Parent = header
+corner(minimizeButton,8)
+
+local minimized = false
+
+local function minimize()
+    minimized = true
+    tween(frame,.2,{
+        Size = UDim2.fromOffset(0,0),
+        BackgroundTransparency = 1
+    }).Completed:Wait()
+
+    frame.Visible = false
+    mini.Visible = true
+    mini.Size = UDim2.fromOffset(0,0)
+    tween(mini,.25,{Size=UDim2.fromOffset(48,48)})
+end
+
+local function restore()
+    minimized = false
+    mini.Visible = false
+    frame.Visible = true
+    frame.Size = UDim2.fromOffset(0,0)
+    frame.BackgroundTransparency = 1
+
+    tween(frame,.25,{
+        Size = UDim2.fromOffset(280,420),
+        BackgroundTransparency = 0
+    })
+end
+
+minimizeButton.MouseButton1Click:Connect(minimize)
+mini.MouseButton1Click:Connect(restore)
+
+-- UI HELPERS
+
+local function makeButton(parent,text,callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-8,0,36)
+    b.BackgroundColor3 = dark
+    b.Text = text
+    b.TextColor3 = green
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
+    b.AutoButtonColor = false
+    b.Parent = parent
+    corner(b,8)
+
+    b.MouseButton1Down:Connect(function()
+        tween(b,.08,{BackgroundColor3=Color3.fromRGB(45,80,50)})
+    end)
+
+    b.MouseButton1Up:Connect(function()
+        tween(b,.12,{BackgroundColor3=dark})
+    end)
+
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function makeInput(parent,placeholder,default)
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1,-8,0,36)
+    box.BackgroundColor3 = dark
+    box.TextColor3 = green
+    box.PlaceholderText = placeholder
+    box.PlaceholderColor3 = Color3.fromRGB(130,150,130)
+    box.Text = tostring(default)
+    box.ClearTextOnFocus = false
+    box.Font = Enum.Font.GothamBold
+    box.TextSize = 13
+    box.Parent = parent
+    corner(box,8)
+    return box
+end
+
+-- TABS
+
+local tabBar = Instance.new("Frame")
+tabBar.Position = UDim2.fromOffset(8,52)
+tabBar.Size = UDim2.new(1,-16,0,36)
+tabBar.BackgroundTransparency = 1
+tabBar.Parent = frame
+
+local container = Instance.new("Frame")
+container.Position = UDim2.fromOffset(10,96)
+container.Size = UDim2.new(1,-20,1,-106)
+container.BackgroundTransparency = 1
+container.ClipsDescendants = true
+container.Parent = frame
+
+local pages = {}
+local tabs = {}
+
+local function createPage(name,index)
+    local tab = Instance.new("TextButton")
+    tab.Size = UDim2.new(1/3,-4,1,0)
+    tab.Position = UDim2.new((index-1)/3,(index-1)*2,0,0)
+    tab.BackgroundColor3 = dark
+    tab.Text = name
+    tab.TextColor3 = green
+    tab.Font = Enum.Font.GothamBold
+    tab.TextSize = 11
+    tab.Parent = tabBar
+    corner(tab,7)
+
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1,0,1,0)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 3
+    page.ScrollBarImageColor3 = green
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.CanvasSize = UDim2.new(0,0,0,0)
+    page.Visible = false
+    page.Parent = container
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,8)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = page
+
+    pages[name] = page
+    tabs[name] = tab
+    return page
+end
+
+local movement = createPage("MOVEMENT",1)
+local visual = createPage("VISUAL",2)
+local playerPage = createPage("PLAYER",3)
+
+local activeTab
+
+local function showTab(name)
+    if activeTab == name then return end
+    activeTab = name
+
+    for pageName,page in pairs(pages) do
+        page.Visible = pageName == name
+        tabs[pageName].BackgroundColor3 =
+            pageName == name and Color3.fromRGB(20,75,40) or dark
+    end
+
+    local page = pages[name]
+    page.Position = UDim2.fromOffset(15,0)
+    tween(page,.18,{Position=UDim2.fromOffset(0,0)})
+end
+
+for name,tab in pairs(tabs) do
+    tab.MouseButton1Click:Connect(function()
+        showTab(name)
+    end)
+end
+
+-- MOVEMENT FEATURES
+
+local flying = false
+local clipping = false
+local infiniteJump = false
+local flySpeed = 50
+local speedPower = 16
+local flyConnection
+local originalCollision = {}
+
+local flyButton
+
+local function stopFlying()
+    flying = false
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    local r = getRoot()
+    if r then
+        local attachment = r:FindFirstChild("H4FlyAttachment")
+        if attachment then attachment:Destroy() end
+        local velocity = r:FindFirstChild("H4FlyVelocity")
+        if velocity then velocity:Destroy() end
+        local align = r:FindFirstChild("H4FlyAlign")
+        if align then align:Destroy() end
+    end
+
+    local h = getHumanoid()
+    if h then
+        h.PlatformStand = false
+        h:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+
+    if flyButton then flyButton.Text = "FLY: OFF" end
+end
+
+flyButton = makeButton(movement,"FLY: OFF",function()
+    if flying then
+        stopFlying()
+        return
+    end
+
+    local h = getHumanoid()
+    local r = getRoot()
+    if not h or not r then return end
+
+    flying = true
+    flyButton.Text = "FLY: ON"
+
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "H4FlyAttachment"
+    attachment.Parent = r
+
+    local velocity = Instance.new("LinearVelocity")
+    velocity.Name = "H4FlyVelocity"
+    velocity.Attachment0 = attachment
+    velocity.ForceLimitsEnabled = false
+    velocity.Parent = r
+
+    local align = Instance.new("AlignOrientation")
+    align.Name = "H4FlyAlign"
+    align.Attachment0 = attachment
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.RigidityEnabled = true
+    align.Parent = r
+
+    h.PlatformStand = true
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not r.Parent or h.Health <= 0 then
+            stopFlying()
+            return
+        end
+
+        local cf = workspace.CurrentCamera.CFrame
+        align.CFrame = cf
+
+        local move = cf:VectorToObjectSpace(h.MoveDirection)
+        local direction = cf.XVector * move.X + cf.ZVector * move.Z
+
+        if direction.Magnitude > 0 then
+            velocity.VectorVelocity = direction.Unit * flySpeed
+        else
+            velocity.VectorVelocity = Vector3.zero
+        end
+    end)
+end)
+
+local speedInput = makeInput(movement,"Speed Power",16)
+speedInput.FocusLost:Connect(function()
+    local value = tonumber(speedInput.Text)
+    if value then
+        speedPower = math.clamp(value,0,200)
+        local h = getHumanoid()
+        if h then h.WalkSpeed = speedPower end
+    else
+        speedInput.Text = tostring(speedPower)
+    end
+end)
+
+local flyInput = makeInput(movement,"Fly Speed",50)
+flyInput.FocusLost:Connect(function()
+    local value = tonumber(flyInput.Text)
+    if value then
+        flySpeed = math.clamp(value,1,300)
+    else
+        flyInput.Text = tostring(flySpeed)
+    end
+end)
+
+local noclipButton = makeButton(movement,"NOCLIP: OFF",function()
+    clipping = not clipping
+    noclipButton.Text = "NOCLIP: "..(clipping and "ON" or "OFF")
+
+    if not clipping then
+        for part,old in pairs(originalCollision) do
+            if part.Parent then part.CanCollide = old end
+        end
+        table.clear(originalCollision)
+    end
+end)
+
+RunService.Stepped:Connect(function()
+    if clipping and getCharacter() then
+        for _,part in ipairs(getCharacter():GetDescendants()) do
+            if part:IsA("BasePart") then
+                if originalCollision[part] == nil then
+                    originalCollision[part] = part.CanCollide
+                end
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+local jumpButton = makeButton(movement,"INFINITE JUMP: OFF",function()
+    infiniteJump = not infiniteJump
+    jumpButton.Text = "INFINITE JUMP: "..(infiniteJump and "ON" or "OFF")
+end)
+
+UIS.JumpRequest:Connect(function()
+    if infiniteJump and getHumanoid() then
+        getHumanoid():ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- VISUAL FEATURES
+
+local fullbright = false
+local oldBrightness = Lighting.Brightness
+local oldClock = Lighting.ClockTime
+local oldShadows = Lighting.GlobalShadows
+
+local brightButton = makeButton(visual,"FULLBRIGHT: OFF",function()
+    fullbright = not fullbright
+    brightButton.Text = "FULLBRIGHT: "..(fullbright and "ON" or "OFF")
+
+    if fullbright then
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        Lighting.GlobalShadows = false
+    else
+        Lighting.Brightness = oldBrightness
+        Lighting.ClockTime = oldClock
+        Lighting.GlobalShadows = oldShadows
+    end
+end)
+
+local fovInput = makeInput(visual,"Camera FOV",70)
+fovInput.FocusLost:Connect(function()
+    local value = tonumber(fovInput.Text)
+    if value then
+        workspace.CurrentCamera.FieldOfView = math.clamp(value,40,120)
+    else
+        fovInput.Text = "70"
+    end
+end)
+
+-- UI SIZE SLIDER
+
+local sizeLabel = Instance.new("TextLabel")
+sizeLabel.Size = UDim2.new(1,-8,0,25)
+sizeLabel.BackgroundTransparency = 1
+sizeLabel.Text = "UI SIZE: 100%"
+sizeLabel.TextColor3 = green
+sizeLabel.Font = Enum.Font.GothamBold
+sizeLabel.TextSize = 13
+sizeLabel.Parent = visual
+
+local slider = Instance.new("Frame")
+slider.Size = UDim2.new(1,-12,0,8)
+slider.BackgroundColor3 = Color3.fromRGB(55,55,55)
+slider.Parent = visual
+corner(slider,8)
+
+local fill = Instance.new("Frame")
+fill.Size = UDim2.new(.5,0,1,0)
+fill.BackgroundColor3 = green
+fill.Parent = slider
+corner(fill,8)
+
+local knob = Instance.new("TextButton")
+knob.Size = UDim2.fromOffset(18,18)
+knob.AnchorPoint = Vector2.new(.5,.5)
+knob.Position = UDim2.new(.5,0,.5,0)
+knob.BackgroundColor3 = green
+knob.Text = ""
+knob.Parent = slider
+corner(knob,20)
+
+local sliding = false
+
+local function updateSize(input)
+    local x = math.clamp(
+        (input.Position.X-slider.AbsolutePosition.X)/slider.AbsoluteSize.X,
+        0,1
+    )
+    local value = .7 + x*.8
+    scale.Scale = value
+    fill.Size = UDim2.new(x,0,1,0)
+    knob.Position = UDim2.new(x,0,.5,0)
+    sizeLabel.Text = "UI SIZE: "..math.floor(value*100).."%"
+end
+
+knob.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        sliding = true
+    end
+end)
+
+slider.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        sliding = true
+        updateSize(input)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if sliding and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        updateSize(input)
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        sliding = false
+    end
+end)
+
+-- PLAYER FEATURES
+
+local jumpInput = makeInput(playerPage,"Jump Power",50)
+jumpInput.FocusLost:Connect(function()
+    local value = tonumber(jumpInput.Text)
+    local h = getHumanoid()
+    if value and h then
+        h.UseJumpPower = true
+        h.JumpPower = math.clamp(value,0,200)
+    end
+end)
+
+makeButton(playerPage,"RESET CHARACTER",function()
+    local h = getHumanoid()
+    if h then h.Health = 0 end
+end)
+
+makeButton(playerPage,"RESTORE DEFAULT SPEED",function()
+    speedPower = 16
+    speedInput.Text = "16"
+    local h = getHumanoid()
+    if h then h.WalkSpeed = 16 end
+end)
+
+showTab("MOVEMENT")
+
+player.CharacterAdded:Connect(function()
+    stopFlying()
+    clipping = false
+    infiniteJump = false
+    originalCollision = {}
+    noclipButton.Text = "NOCLIP: OFF"
+    jumpButton.Text = "INFINITE JUMP: OFF"
+end)
